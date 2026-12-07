@@ -1,0 +1,98 @@
+{
+  "selection": "RNN__GARCH__t",
+  "controle_var_validation_satisfait": true,
+  "graine": 42,
+  "fenetre": 5,
+  "variables": [
+    "rendement_veille",
+    "volatilite_5_seances",
+    "amplitude_veille",
+    "volume_relatif_veille"
+  ],
+  "niveau_risque": 0.95,
+  "retards_ARCH": 12,
+  "essais_rendement": 10,
+  "essais_volatilite": 10,
+  "epoques": 40,
+  "ordre_max": 3,
+  "budget_VaR": 0.01,
+  "frais_bps": 5.0,
+  "capital_initial": 10000.0,
+  "delai_execution_seances": 1,
+  "score_joint": "Fissler-Ziegel exponentiel, rendements en points de pourcentage",
+  "regle_selection": "Kupiec et CC non rejetés à 5 %, puis minimum FZ ; repli minimum FZ si aucun",
+  "periodes": {
+    "train": {
+      "debut": "2018-02-07",
+      "fin": "2021-12-31",
+      "n": 983
+    },
+    "reglage": {
+      "debut": "2022-01-03",
+      "fin": "2022-12-30",
+      "n": 251
+    },
+    "calibration": {
+      "debut": "2023-01-03",
+      "fin": "2023-12-29",
+      "n": 250
+    },
+    "validation": {
+      "debut": "2024-01-02",
+      "fin": "2024-12-31",
+      "n": 252
+    },
+    "test": {
+      "debut": "2025-01-02",
+      "fin": "2026-10-30",
+      "n": 459
+    }
+  },
+  "reglages_rendement": {
+    "RNN": {
+      "unites": 8,
+      "lr": 0.0027991818073277
+    },
+    "LSTM": {
+      "unites": 16,
+      "lr": 0.0003227482698481492
+    },
+    "BiLSTM": {
+      "unites": 4,
+      "lr": 0.0008195930086827674
+    },
+    "GRU": {
+      "unites": 4,
+      "lr": 0.00038119566984744425
+    },
+    "Prophet": {
+      "flexibilite": 0.0722590531013835,
+      "prior_regresseurs": 0.18115724201301037
+    },
+    "XGBoost": {
+      "n_estimators": 150,
+      "max_depth": 2,
+      "learning_rate": 0.01432169828911152
+    }
+  },
+  "sha256_donnees_traitees": "3b03286c3fe76d9b003ebcf3331a34e70493907fdec6e56172647c0255858d38",
+  "versions": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "arch": "9.0.0",
+    "optuna": "5.1.0",
+    "torch": "2.15.0",
+    "prophet": "1.5.0",
+    "xgboost": "3.4.1"
+  },
+  "limites": [
+    "Test déjà examiné : étude exploratoire",
+    "Paramètres non réestimés au fil du temps",
+    "Frais approximatifs, sans spread ni impact de marché",
+    "Risque de trading décalé d'une séance"
+  ]
+}
