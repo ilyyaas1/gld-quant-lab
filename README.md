@@ -6,7 +6,7 @@
 
 Nous étudions cette question avec **100 000 USD virtuels**. Après chaque clôture, un modèle prévoit le rendement de GLD pour la séance suivante. Une règle détermine ensuite s’il faut investir et quelle part du portefeuille engager. Les ordres simulés peuvent être exécutés au plus tôt à l’ouverture suivante, sans emprunt ni vente à découvert.
 
-**Avancement — D06 en préparation.** Les expériences de prévision et de risque vont jusqu’au D05b. Le RNN obtient la plus faible erreur absolue moyenne en validation dans l’expérience D05b de référence. Le backtest du D06 devra mesurer l’effet de la taille des positions sur les pertes et le rendement net.
+**Avancement — D06 en préparation.** Le D05b optimisé a comparé 36 combinaisons de prévision du rendement et du risque. Le choix en validation est **RNN + GARCH(3,2) avec innovations de Student**. En test, les pertes ont dépassé la VaR à 95 % plus souvent que prévu. Le D06 devra mesurer l’effet du dimensionnement des positions sur les pertes et le rendement net.
 
 [Reproduire les analyses](#reproduire-les-analyses) · [Résultats du D05b](#résultats-du-d05b) · [Stratégie et backtest](#d06--stratégie-et-backtest) · [Références](#références)
 
@@ -26,6 +26,8 @@ Nous étudions cette question avec **100 000 USD virtuels**. Après chaque clôt
 ## Protocole commun
 
 **GLD** (SPDR Gold Shares) est l’actif étudié. **SPY** est une référence de marché complémentaire prévue pour le projet. Pour le backtest, les deux références principales seront l’achat et la conservation de GLD et un portefeuille entièrement en liquidités.
+
+Le découpage ci-dessous concerne les expériences initiales du D03 au D05. Le D05b optimisé réserve deux années distinctes au réglage des modèles de rendement et à la calibration du risque. Son calendrier figure dans la section [Résultats du D05b](#résultats-du-d05b).
 
 | Période | Dates incluses | Utilisation |
 |---|---|---|
@@ -58,7 +60,7 @@ python -m pip install statsmodels pmdarima arch scikit-learn torch
    ```
 
 3. **Exécuter les notebooks dans l’ordre.** Ouvrir `notebooks/02_data_audit.ipynb`, régler `SNAPSHOT`, puis lancer `notebooks/03_econometrie_moyenne.ipynb`. Le D03 sélectionne le dernier dossier par ordre de nom. Vérifier le chemin affiché avant de continuer.
-4. **Reprendre le même CSV pour D04, D05 et D05b.** Dans `05_machine_learning.ipynb`, vérifier le chemin de la variable `fichier`. Pour le D05b de référence, ouvrir `05b_modeles_avances_risque.ipynb` dans Google Colab, exécuter la cellule d’installation, importer `GLD_daily.csv`, puis exécuter les cellules dans l’ordre et récupérer l’archive des résultats.
+4. **Reprendre le même CSV pour D04, D05 et D05b.** Dans `05_machine_learning.ipynb`, vérifier le chemin de la variable `fichier`. Pour le D05b optimisé, ouvrir `05b_modeles_optimise.ipynb`, exécuter la cellule d’installation et sélectionner le CSV dans Colab ou renseigner `FICHIER_CSV` en local. Exécuter les cellules dans l’ordre et récupérer l’archive des résultats.
 
 ## D02 — Collecte et audit des données
 
@@ -121,15 +123,41 @@ Le D05b étend l’expérience à **RNN, LSTM, GRU, BiLSTM, Prophet et XGBoost**
 
 ### Résultats du D05b
 
-Dans l’expérience de référence, Optuna évalue **10 configurations par modèle**, réglage initial compris, avec la graine `42`. Le classement repose sur la MAE de validation. Les résultats suivants concernent cette configuration et cette copie des données.
+Dans `05b_modeles_optimise.ipynb`, nous estimons la volatilité **sur les erreurs propres à chacun des six modèles**. Pour une même date, le résidu du LSTM est le rendement réel moins la prévision du LSTM. Nous répétons ce calcul pour le RNN, le BiLSTM, le GRU, Prophet et XGBoost.
 
-| Modèle retenu | MAE en validation | MAE en test | ARCH-LM sur les erreurs de validation |
-|---|---:|---:|---|
-| RNN | 0,673 point | 1,145 point | 12 retards, p = 0,1763 |
+| Période | Rôle dans le D05b optimisé |
+|---|---|
+| 2018–2021 | Entraîner les six modèles de rendement |
+| 2022 | Régler leurs hyperparamètres avec Optuna selon la MAE |
+| 2023 | Calculer les résidus hors apprentissage, les diagnostiquer et ajuster les modèles de volatilité |
+| 2024 | Choisir les ordres de volatilité et comparer les 36 combinaisons |
+| Janvier 2025 – 30 octobre 2026 | Évaluer la combinaison retenue sur 459 séances |
 
-**Pourquoi garder la volatilité du D04 ?** Au seuil de 5 %, le test sur les erreurs du RNN fournit trop peu d’indices d’un effet ARCH. Nous avons donc écarté l’ajout d’un GARCH sur ces erreurs. Le D06 étudiera séparément si la volatilité prévue par le modèle ARIMA–GARCH du D04 aide à dimensionner les positions prises sur le signal du RNN.
+#### Du rendement au risque
 
-Le notebook de référence enregistre dans `reports/d05b/<horodatage>/` les scores (`scores_modeles.csv`), les prévisions du modèle retenu (`previsions_modele_retenu.csv`), celles des six modèles en test (`previsions_test_six_modeles.csv`) et le diagnostic (`diagnostic_arch_lm.csv`). Ces fichiers permettent de retrouver les prévisions utilisées pour une simulation.
+Pour chaque série de résidus, nous ajustons **GARCH, GJR-GARCH et EGARCH**, chacun avec deux lois possibles pour les innovations, normale ou Student. Les **6 × 3 × 2 = 36 combinaisons** ont produit des résultats valides lors de cette exécution. Optuna dispose de 10 essais par modèle de rendement puis de 10 essais par combinaison de risque, avec la graine `42`.
+
+Le test ARCH-LM à 12 retards sert de diagnostic. Pour le RNN, la p-valeur brute sur les résidus de 2023 vaut **0,12408**. Au seuil de 5 %, les données apportent peu d’indices d’un effet ARCH. Le protocole conserve les six modèles pour comparer leurs prévisions de risque sur les séances suivantes.
+
+#### Choix et évaluation
+
+Nous utilisons la perte QLIKE pour choisir les ordres de volatilité. En validation, nous privilégions les combinaisons qui passent les contrôles de couverture de la VaR de Kupiec et de Christoffersen au seuil de 5 %. Parmi elles, nous retenons le score conjoint VaR–ES le plus faible. QLIKE départage les égalités.
+
+**Combinaison retenue en 2024 — RNN + GARCH(3,2) avec loi de Student** (`RNN__GARCH__t`). Le RNN prévoit le rendement. GARCH estime la volatilité de ses erreurs. La loi de Student intervient dans le calcul de la VaR et de l’ES à 95 %.
+
+| Indicateur | Validation 2024 | Test 2025–2026 |
+|---|---:|---:|
+| Score conjoint VaR–ES | −0,12833 | −0,00433 |
+| QLIKE | 0,88904 | 1,93306 |
+| Contrôles de couverture de la VaR à 5 % | Satisfaits | Rejet de la couverture attendue |
+
+En test, **42 pertes sur 459 dépassent la VaR à 95 %**, soit **9,15 %** pour 5 % attendus. Les p-valeurs de Kupiec (0,0002) et de Christoffersen CC (0,0009) confirment le problème de couverture. La combinaison retenue en validation a donc sous-estimé la fréquence des dépassements sur cette période. L’évaluation reste exploratoire, car le D05 initial avait déjà utilisé cette période de test.
+
+#### Sorties et première simulation
+
+Le dossier `reports/d05b_36_combinaisons/<horodatage>/` regroupe les diagnostics (`diagnostic_residus.csv`), les paramètres (`parametres_volatilite.csv`), le classement (`scores_validation_36_combinaisons.csv`), les scores de test (`scores_test.csv`), les prévisions par période, les essais Optuna et `configuration.json`.
+
+Le D05b contient aussi une première simulation. Un rendement prévu positif autorise une position acheteuse dont le poids est limité par un budget de VaR. Le signal est exécuté à la clôture suivante avec un coût de 0,05 % sur la variation de poids. Ce décalage fait de la VaR un indicateur de dimensionnement. Les contrôles de couverture ci-dessus portent sur GLD. Le fichier `bilan_backtest.csv` résume cette simulation.
 
 ## D06 — Stratégie et backtest
 
@@ -140,7 +168,7 @@ Le notebook de référence enregistre dans `reports/d05b/<horodatage>/` les scor
 | Exposition fixe | Viser une proportion constante du portefeuille lorsque le signal est actif. |
 | Exposition dynamique | Réduire la proportion investie quand la volatilité prévue augmente, selon une règle fixée en validation. |
 
-1. **Après la clôture**, rapprocher la prévision du RNN et celle de volatilité du D04 pour la même séance cible. Appliquer une règle écrite tenant compte du seuil d’entrée, du risque, des coûts et de la position actuelle.
+1. **Après la clôture**, aligner la prévision du RNN et la volatilité du GARCH(3,2) ajusté sur ses résidus pour la même séance cible. Appliquer une règle écrite tenant compte du seuil d’entrée, du risque, des coûts et de la position actuelle.
 2. **À l’ouverture suivante**, simuler uniquement la quantité nécessaire pour atteindre l’exposition cible, entre 0 % et 100 %. Une position achetée mercredi matin ne bénéficie pas de la hausse éventuelle entre mardi soir et mercredi matin.
 3. **À chaque achat ou vente**, appliquer 0,05 % de frais et 0,05 % de glissement, soit 0,10 % par côté. Répéter le test avec des coûts doublés.
 4. **Après chaque séance**, enregistrer la décision, son motif, l’ordre éventuel, les coûts, les liquidités, les parts détenues et la valeur du portefeuille.
