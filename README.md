@@ -1,225 +1,180 @@
-# GLD Quant Lab — D01, D02 et D03
+# GLD Quant Lab
 
-## Présentation
+**Trading Intelligent · Variante B06 · GLD, exposition à l’or**
 
-Projet du module **Trading Intelligent** : développer une application **Streamlit** pour analyser GLD, prévoir son rendement et son risque, puis tester des stratégies en simulation avec **100 000 USD virtuels**. L’application permettra d’explorer les données, de comparer les modèles, de gérer le risque, de tester les stratégies sur le passé et de suivre des opérations fictives sur de nouvelles séances.
+> À signal de trading identique, adapter la part du portefeuille investie sur GLD à la volatilité prévue par GARCH protège-t-il mieux le capital qu’une exposition fixe ?
 
-Les décisions seront prises **après clôture**, avec exécution **au plus tôt à l’ouverture suivante**, sans levier ni vente à découvert.
+Nous étudions cette question avec **100 000 USD virtuels**. Après chaque clôture, un modèle prévoit le rendement de GLD pour la séance suivante. Une règle détermine ensuite s’il faut investir et quelle part du portefeuille engager. Les ordres simulés peuvent être exécutés au plus tôt à l’ouverture suivante, sans emprunt ni vente à découvert.
 
-## Actif étudié
+**Avancement — D06 en préparation.** Les expériences de prévision et de risque vont jusqu’au D05b. Le RNN obtient la plus faible erreur absolue moyenne en validation dans l’expérience D05b de référence. Le backtest du D06 devra mesurer l’effet de la taille des positions sur les pertes et le rendement net.
 
-- **Ticker : GLD**, exposition à l’or.
-- **Benchmark : SPY**, référence de comparaison.
+[Reproduire les analyses](#reproduire-les-analyses) · [Résultats du D05b](#résultats-du-d05b) · [Stratégie et backtest](#d06--stratégie-et-backtest) · [Références](#références)
 
-## Question scientifique
+## D01 — Équipe et répartition proposée
 
-**La gestion dynamique de l’exposition fondée sur GARCH protège-t-elle mieux le capital qu’une taille fixe ?**
-
-Nous comparerons une proportion investie fixe à une proportion adaptée à la volatilité prévue par GARCH, avec les **mêmes signaux et les mêmes coûts**. Le D03 étudie la prévision du rendement ; la comparaison des expositions appartient aux étapes ultérieures du projet.
-
-## Équipe et répartition proposée
-
-| Membre | Rôle | Tâches |
+| Membre | Responsabilités | Vues Streamlit prévues |
 |---|---|---|
-| **ELBENNANI Ilyass** | Données et économétrie | Collecter GLD/SPY et contrôler la qualité des données ; calculer les rendements et préparer les variables ; séparer apprentissage, validation et test ; développer les références simples et ARIMA/SARIMA/SARIMAX ; comparer les prévisions et examiner les résidus ; réaliser **Market Data** et la partie économétrique du **Model Laboratory**. |
-| **KIRAJ WALID** | Risque, stratégie et backtest | Tester les effets ARCH et prévoir la volatilité avec GARCH ; calculer et vérifier VaR/ES ; définir les décisions et les expositions fixe/dynamique ; développer le backtest avec frais et calendrier d’exécution ; analyser rendement, pertes et drawdown ; réaliser **Risk Management**, **Trading Strategy** et **Backtesting**. |
-| **ALAOUI Rida** | ML/DL et intégration | Développer un modèle linéaire régularisé, un modèle arborescent et un MLP ; comparer les prévisions selon le protocole commun ; réaliser la partie ML/DL du **Model Laboratory** ; organiser la navigation Streamlit et intégrer les vues de chaque membre ; préparer le mode démonstration hors connexion. |
-| **Toute l’équipe** | Travail commun | Réaliser le paper trading et le suivi du portefeuille ; définir les formats communs et vérifier l’absence de fuite d’information ; tester et documenter chaque module ; relire le code ; préparer le rapport et la soutenance. |
+| **ELBENNANI Ilyass** | Collecte et audit, rendements, découpage temporel, modèles économétriques et diagnostic des résidus | Market Data et partie économétrique du Model Laboratory |
+| **KIRAJ WALID** | ARCH-LM, GARCH, VaR et ES, règles de décision, exposition, coûts et simulation des ordres | Risk Management, Trading Strategy et Backtesting |
+| **ALAOUI Rida** | Modèles ML et DL, comparaison des configurations, intégration des vues et démonstration hors connexion | Partie ML et DL du Model Laboratory et navigation |
+| **Toute l’équipe** | Formats communs, contrôle des dates, tests, documentation, suivi du portefeuille, rapport et soutenance | Paper Trading |
 
 ## Diagramme de l’application
 
-![Diagramme de l’application](images/DiagrammeApplication.png)
+![Parcours prévu dans GLD Quant Lab, des données de marché au suivi du portefeuille simulé](images/DiagrammeApplication.png)
 
----
+## Protocole commun
 
-## D02 — Collecte, reproductibilité et audit des données
+**GLD** (SPDR Gold Shares) est l’actif étudié. **SPY** est une référence de marché complémentaire prévue pour le projet. Pour le backtest, les deux références principales seront l’achat et la conservation de GLD et un portefeuille entièrement en liquidités.
 
-### Objectif du livrable
-
-D02 permet de montrer **comment nous avons obtenu les données de GLD**, comment les recharger à l’identique et comment retrouver chaque anomalie détectée. **SPY** reste le benchmark prévu pour les comparaisons du projet.
-
-### Données et période d’étude
-
-Nous récupérons auprès de **Yahoo Finance**, avec `yfinance`, une observation par séance de Bourse. Chaque ligne contient la date, les quatre prix ajustés en USD par part (ouverture, maximum, minimum, clôture) et le volume en parts échangées. La colonne `Date` désigne la séance de New York. La clôture et le volume total sont connus **après la fin de cette séance**.
-
-| Usage prévu | Période fixée dans la configuration |
-|---|---|
-| **Apprentissage** | Du 01/01/2018 au 31/12/2022 |
-| **Validation** | Du 01/01/2023 au 31/12/2024 |
-| **Test final** | Du 01/01/2025 au 30/10/2026 inclus |
-
-Ce découpage temporel est conservé dans D03 pour éviter les comparaisons biaisées.
-
-### Fichiers de code, de configuration et de documentation
-
-| Fichier | Rôle dans D02 |
-|---|---|
-| `configs/data_config.json` | Fixe le symbole GLD, la source, la fréquence journalière, les dates et l’ajustement des prix. La date de fin exclusive `2026-10-31` inclut la séance du 30 octobre. |
-| `src/data.py` | Collecte les données, crée une copie datée, puis la relit avec `load_snapshot()`. La fonction `audit_data()` calcule les compteurs des premiers contrôles. |
-| `src/audit_d02.py` | Relit le CSV et ses métadonnées, compare l’empreinte SHA-256, identifie les lignes à examiner, recherche les séances manquantes et écrit la conclusion. |
-| `notebooks/02_data_audit.ipynb` | Explique la démarche en Markdown, appelle les fonctions des deux modules et affiche les contrôles, les graphiques et leur interprétation pour le snapshot choisi. |
-| `data/README.md` | Donne la provenance, le dictionnaire des colonnes, les unités, la convention d’ajustement et le moment où les données deviennent observables. |
-| `requirements.txt` | Liste les dépendances. La collecte utilise `yfinance`, les contrôles utilisent `pandas`, la figure utilise `matplotlib` et le calendrier de référence utilise `pandas_market_calendars==5.6.1`. |
-| `.gitignore` | Exclut du dépôt les fichiers locaux tels que l’environnement virtuel, les caches Python et les checkpoints Jupyter. |
-| `README.md` | Présente le projet et explique comment reproduire les livrables. |
-
-### Données sauvegardées
-
-Chaque collecte crée un dossier `data/raw/GLD_<horodatage>/`. L’horodatage indique **quand** nous avons téléchargé les données, en UTC. Les dates du CSV indiquent **quelles séances** nous avons reçues.
-
-| Fichier dans ce dossier | Contenu |
-|---|---|
-| `GLD_daily.csv` | Copie des données telles que retournées par `yfinance` avant notre propre nettoyage. Les prix sont déjà ajustés avec `auto_adjust=True`. |
-| `metadata.json` | Source, paramètres, période demandée, première et dernière dates reçues, date d’acquisition, unités, versions des bibliothèques et empreinte SHA-256 du CSV. |
-
-### Contrôles et rapports
-
-L’audit compare les dates du CSV au calendrier des séances du NYSE sur **toute la période demandée**. Selon le calendrier utilisé dans D02, du 1er janvier 2018 au 30 octobre 2026 inclus, il y a **2 220 séances attendues**. Il faut comparer les dates une à une, car un CSV de 2 220 lignes peut contenir deux fois la même date et omettre une autre séance.
-
-L’audit recherche aussi les dates en désordre, les valeurs manquantes ou illisibles, les prix nuls ou négatifs et les incohérences entre les prix d’une même séance. Par exemple, si `High < Close`, la ligne est signalée avec ses valeurs d’origine. Un volume négatif est signalé comme anomalie. Un volume nul est signalé pour vérification.
-
-| Fichier produit | Créé par | Ce qu’on y trouve |
+| Période | Dates incluses | Utilisation |
 |---|---|---|
-| `reports/GLD_<horodatage>/quality_checks.csv` | `python -m src.data` | Les compteurs des premiers contrôles, par type de problème. |
-| `reports/GLD_<horodatage>/anomalies.csv` | `audit_snapshot()` | Pour chaque signalement, le numéro de ligne du CSV, la date lue, le motif, le champ concerné, les valeurs d’origine et la vérification proposée. Une ligne peut avoir plusieurs motifs. |
-| `reports/GLD_<horodatage>/seances_manquantes.csv` | `audit_snapshot()` | Les dates précises où la Bourse était ouverte et où le CSV ne contient aucune observation. |
-| `reports/GLD_<horodatage>/conclusion_audit.md` | `audit_snapshot()` | Le résultat de la vérification d’empreinte, la couverture observée, le nombre de lignes à examiner et le bilan des contrôles sur ce fichier. |
-| `reports/figures/GLD_<horodatage>/gld_price_volume.png` | Notebook | Le graphique de cohérence qui rapproche la clôture ajustée et le volume de chaque séance. |
+| Apprentissage | 01/01/2018 – 31/12/2022 | Estimer les paramètres et ajuster les transformations des variables |
+| Validation | 01/01/2023 – 31/12/2024 | Comparer les modèles et choisir les réglages |
+| Test final | 01/01/2025 – 30/10/2026 | Évaluer les choix arrêtés en validation |
 
-### Reproduire D02
+Nous prévoyons le rendement logarithmique journalier de GLD, en pourcentage. Avec $C_t$ la clôture ajustée de la séance $t$, la cible est
 
-Depuis la racine du projet, installer les dépendances dans l’environnement Python utilisé par le notebook :
+$$
+r_t = 100 \ln\left(\frac{C_t}{C_{t-1}}\right).
+$$
+
+Une ligne datée du mercredi contient les informations disponibles **mardi après la clôture**. Le rendement réel du mercredi est connu mercredi soir. Les modèles sont comparés sur les mêmes dates cibles. La **MAE** mesure l’écart absolu moyen entre prévision et observation. La **RMSE** donne plus de poids aux grandes erreurs. Les deux s’expriment en points de pourcentage de rendement.
+
+## Reproduire les analyses
+
+Depuis la racine du dépôt, installer les dépendances dans l’environnement Python utilisé par Jupyter ou VS Code.
 
 ```powershell
 python -m pip install -r requirements.txt
+python -m pip install statsmodels pmdarima arch scikit-learn torch
 ```
 
-**Pour auditer un snapshot existant**, repérer son dossier dans `data/raw/` et remplacer `GLD_<horodatage>` par son nom exact :
+1. **Choisir les données.** Pour reproduire une expérience, reprendre le même dossier daté dans `data/raw/`. Pour une nouvelle collecte, vérifier `configs/data_config.json`, puis exécuter `python -m src.data`.
+2. **Vérifier la copie locale.** Remplacer `GLD_<horodatage>` par le nom exact du dossier dans la commande ci-dessous. Le CSV et son fichier `metadata.json` doivent se trouver ensemble. L’audit fonctionne hors connexion une fois les dépendances installées.
 
-```powershell
-python -m src.audit_d02 "data/raw/GLD_<horodatage>/GLD_daily.csv"
-```
+   ```powershell
+   python -m src.audit_d02 "data/raw/GLD_<horodatage>/GLD_daily.csv"
+   ```
 
-Le module lit `GLD_daily.csv` et `metadata.json` du même dossier. Une fois les dépendances installées, cet audit fonctionne **hors connexion**.
+3. **Exécuter les notebooks dans l’ordre.** Ouvrir `notebooks/02_data_audit.ipynb`, régler `SNAPSHOT`, puis lancer `notebooks/03_econometrie_moyenne.ipynb`. Le D03 sélectionne le dernier dossier par ordre de nom. Vérifier le chemin affiché avant de continuer.
+4. **Reprendre le même CSV pour D04, D05 et D05b.** Dans `05_machine_learning.ipynb`, vérifier le chemin de la variable `fichier`. Pour le D05b de référence, ouvrir `05b_modeles_avances_risque.ipynb` dans Google Colab, exécuter la cellule d’installation, importer `GLD_daily.csv`, puis exécuter les cellules dans l’ordre et récupérer l’archive des résultats.
 
-**Pour créer un nouveau snapshot**, vérifier les paramètres dans `configs/data_config.json`, puis lancer la collecte :
+## D02 — Collecte et audit des données
 
-```powershell
-python -m src.data
-```
-
-Le script écrit les données, les métadonnées et le résumé des premiers contrôles. Le chemin affiché permet d’exécuter ensuite l’audit détaillé sur cette collecte.
-
-**Pour présenter les résultats**, ouvrir `notebooks/02_data_audit.ipynb`, sélectionner le même snapshot dans la variable `SNAPSHOT` et exécuter les cellules dans l’ordre.
-
----
-
-## D03 — Économétrie de la moyenne : prévision des rendements de GLD
-
-### Objectif du livrable
-
-D03 cherche à répondre à une question simple : **les rendements passés de GLD permettent-ils de prévoir le rendement de la séance suivante mieux qu’une méthode naïve ?**
-
-Nous comparons **Naïf, ARIMA classique, Auto-ARIMA, SARIMA et SARIMAX**, avec la même série et les mêmes périodes. Ce livrable sert à **justifier un choix de modèle de prévision**. Il ne mesure pas encore la rentabilité d’une stratégie ni l’intérêt de GARCH pour ajuster l’exposition au risque.
-
-### Données, cible et protocole
-
-D03 réutilise le fichier `GLD_daily.csv` issu de D02. Nous calculons les **rendements logarithmiques journaliers en pourcentage** à partir de la clôture ajustée :
-
-\[
-r_t = 100 \times \ln\!\left(\frac{Close_t}{Close_{t-1}}\right)
-\]
-
-Pour SARIMAX, nous ajoutons la **variation du log-volume retardée d’une séance**. Ce décalage évite d’utiliser le volume du jour que l’on cherche à prévoir.
-
-Nous conservons les périodes de D02 : **2018–2022 pour l’apprentissage**, **2023–2024 pour la validation** et **2025–30/10/2026 pour le test final**. Les paramètres des modèles sont estimés sur l’apprentissage ; le choix de la méthode se fait avec la MAE de validation. Le test final sert à évaluer le modèle sans modifier ce choix.
-
-### Démarche de modélisation et justifications
-
-| Étape | Méthode | Pourquoi ? |
-|---|---|---|
-| 1. **Stationnarité** | Test ADF sur les rendements du train | Déterminer si une différenciation (`d`) est nécessaire avant ARIMA. |
-| 2. **Identification** | Graphiques ACF et PACF | Observer les dépendances temporelles pour proposer de petits ordres `p` et `q`. |
-| 3. **ARIMA classique** | Comparer `(0,d,0)`, `(1,d,0)`, `(0,d,1)` et `(1,d,1)` selon l’AIC sur le train | Retenir un ordre simple avec un compromis entre ajustement et complexité. |
-| 4. **Auto-ARIMA** | Recherche automatique limitée des ordres selon l’AIC | Vérifier si une sélection automatique donne un meilleur modèle que la démarche classique. |
-| 5. **SARIMA** | Saisonnalité hypothétique de 5 séances | Tester si une structure hebdomadaire améliore les prévisions. |
-| 6. **SARIMAX** | Ajouter le volume retardé | Tester si une information disponible la veille apporte une valeur prédictive. |
-| 7. **Référence naïve** | Prévoir le rendement du jour à partir de celui de la veille | Vérifier si les modèles plus complexes améliorent réellement une règle simple. |
-
-La saisonnalité de cinq séances est **une hypothèse à tester**, pas un fait supposé. Le modèle Auto-ARIMA complète la méthode Box–Jenkins traditionnelle : il ne remplace pas les graphiques ACF/PACF et leur interprétation.
-
-### Prédictions et évaluation hors apprentissage
-
-Pour chaque séance de validation et de test, le notebook calcule une **prévision à un pas**. Le modèle peut utiliser les observations passées déjà connues, mais **jamais le rendement qu’il cherche à prédire**. Les coefficients restent ceux estimés sur l’apprentissage.
-
-Nous comparons deux métriques :
-
-- **MAE (erreur absolue moyenne)** : mesure l’erreur moyenne, facile à lire ;
-- **RMSE (racine de l’erreur quadratique moyenne)** : pénalise davantage les erreurs importantes.
-
-Les deux sont exprimées en **points de pourcentage de rendement** ; une valeur plus faible est préférable. Le **modèle retenu est celui avec la MAE de validation la plus faible**, puis sa performance est observée sur le test final.
-
-### Diagnostics et graphiques
-
-Le notebook affiche les résumés statistiques de l’ARIMA classique et d’Auto-ARIMA (`summary()`) ainsi que le **test de Ljung–Box** sur les résidus, complété par l’**ACF des résidus ARIMA**. Ces contrôles permettent de vérifier s’il reste une autocorrélation inexpliquée ; ils ne prouvent pas à eux seuls la qualité des prévisions futures.
-
-Les graphiques illustrent :
-
-- l’évolution historique de la clôture ajustée de GLD ;
-- l’ACF et la PACF utilisées pour identifier ARIMA ;
-- la comparaison des MAE en validation et en test ;
-- les rendements **réels vs prédits** sur les dernières séances des deux périodes ;
-- les **cinq prévisions suivantes avec ARIMA classique**, accompagnées d’un intervalle estimé à **95 %**.
-
-**Précision :** les dates de cette dernière illustration sont approximées par des jours ouvrés ; le notebook n’exclut pas automatiquement les jours fériés de la Bourse américaine. Cette illustration future utilise **ARIMA classique**, même si un autre modèle a la meilleure MAE en validation.
-
-### Fichier du livrable D03
+Nous utilisons `yfinance` pour récupérer les données journalières de Yahoo Finance. Chaque ligne représente une séance de New York. Les prix d’ouverture, le plus haut, le plus bas et la clôture sont ajustés avec `auto_adjust=True` et exprimés en USD par part. Le volume correspond au nombre de parts échangées.
 
 | Fichier | Rôle |
 |---|---|
-| `notebooks/03_econometrie_moyenne.ipynb` | Notebook à placer dans `notebooks/`. Charge les données D02, réalise ADF et ACF/PACF, estime les cinq méthodes, affiche les diagnostics et graphiques, compare leurs erreurs et enregistre les prévisions. |
+| `configs/data_config.json` | Symbole, source, fréquence, ajustement et dates. La borne de fin exclusive `2026-10-31` inclut le 30 octobre. |
+| `src/data.py` | Collecte, sauvegarde, rechargement avec `load_snapshot()` et premiers contrôles avec `audit_data()`. |
+| `src/audit_d02.py` | Vérification de l’empreinte SHA-256, contrôle des séances et identification des lignes à examiner. |
+| `data/README.md` | Dictionnaire des colonnes, unités, provenance et disponibilité des données. |
+| `data/raw/GLD_<horodatage>/` | Copie du fichier `GLD_daily.csv` et de ses métadonnées dans `metadata.json`. L’horodatage indique l’acquisition en UTC. |
 
-### Résultats enregistrés
+Le calendrier NYSE utilisé dans le D02 indique **2 220 séances attendues** sur la période. L’audit vérifie chaque date pour repérer les doublons et les séances manquantes. Il contrôle aussi l’ordre des lignes, les valeurs absentes, les prix non positifs, les volumes et la cohérence entre les prix. Par exemple, une clôture supérieure au plus haut de la séance déclenche un signalement.
 
-À l’exécution du notebook, les fichiers suivants sont créés dans `reports/d03/` :
+Dans `reports/GLD_<horodatage>/`, la collecte écrit `quality_checks.csv`. L’audit détaillé ajoute `anomalies.csv`, `seances_manquantes.csv` et `conclusion_audit.md`. Le graphique des prix et des volumes est enregistré dans `reports/figures/GLD_<horodatage>/gld_price_volume.png`.
 
-| Fichier | Contenu |
+## D03 — Prévision économétrique du rendement
+
+Le notebook compare cinq méthodes. Le modèle naïf reprend le dernier rendement connu. Pour ARIMA, le test ADF guide le choix de la différenciation et les graphiques ACF et PACF aident à proposer les ordres candidats.
+
+| Méthode | Hypothèse étudiée |
 |---|---|
-| `previsions_d03.csv` | Dates, rendements réels, prédictions de Naïf, ARIMA classique, Auto-ARIMA, SARIMA et SARIMAX, ainsi que la période (validation/test). |
-| `comparaison_d03.csv` | MAE et RMSE de chaque méthode en validation et sur le test final. |
-| `diagnostics_d03.csv` | Résultats du test de Ljung–Box pour les modèles estimés. |
-| `previsions_futures_arima.csv` | Cinq prévisions futures de rendement avec ARIMA classique et bornes estimées de l’intervalle à 95 %. |
+| Naïf | Le dernier rendement connu fournit une référence simple. |
+| ARIMA classique | Comparer les ordres `(0,d,0)`, `(1,d,0)`, `(0,d,1)` et `(1,d,1)` selon l’AIC sur l’apprentissage. |
+| Auto-ARIMA | Vérifier quel ordre retient une recherche automatique limitée. |
+| SARIMA | Tester une éventuelle saisonnalité de cinq séances. |
+| SARIMAX | Mesurer l’apport de la variation retardée de `log(1 + Volume)`. |
 
-Ces fichiers sont **produits au lancement** du notebook : leur présence dans le dépôt n’est pas présumée. Les résultats chiffrés dépendent du snapshot GLD effectivement chargé.
+Nous produisons une prévision par séance avec les informations disponibles la veille. Le test de Ljung–Box et l’ACF des résidus permettent de rechercher une dépendance temporelle encore inexpliquée. Le choix final repose sur la **MAE de validation**.
 
-### Reproduire D03
+Le notebook écrit dans `reports/d03/` les prévisions datées (`previsions_d03.csv`), les scores (`comparaison_d03.csv`), les diagnostics (`diagnostics_d03.csv`) et cinq prévisions ARIMA avec intervalles à 95 % (`previsions_futures_arima.csv`). Pour cette dernière illustration, les dates sont des jours ouvrés approximatifs. Le calendrier boursier doit être vérifié avant toute simulation d’ordre.
 
-**1. Préparer les données :** disposer d’un snapshot D02 audité sous `data/raw/GLD_<horodatage>/GLD_daily.csv`. Le notebook sélectionne automatiquement le **dernier dossier selon son nom**, parmi ceux disponibles ; vérifier le chemin affiché avant d’interpréter les résultats.
+## D04 — Volatilité et risque de perte
 
-**2. Installer les bibliothèques nécessaires**, depuis la racine du projet :
+Nous appliquons le test **ARCH-LM** aux erreurs de prévision d’ARIMA, puis étudions la volatilité conditionnelle avec **GARCH(1,1)**. Chaque prévision de risque est comparée à la perte de la séance suivante.
 
-```powershell
-python -m pip install -r requirements.txt
-python -m pip install statsmodels pmdarima
-```
+- La **VaR à 95 %** est un seuil de perte que le modèle prévoit de dépasser dans environ 5 % des séances.
+- L’**Expected Shortfall (ES)** estime la perte moyenne lorsque ce seuil est dépassé.
 
-**3. Ouvrir le notebook** `notebooks/03_econometrie_moyenne.ipynb` avec Jupyter ou VS Code, puis exécuter toutes les cellules dans l’ordre. Il peut être lancé depuis la racine du dépôt ou depuis `notebooks/`.
+| Période | Dépassements de VaR | Taux observé | ES moyenne prévue sur ces séances | Perte moyenne observée |
+|---|---:|---:|---:|---:|
+| Validation | 22 sur 502 | 4,4 % | 1,827 | 2,045 |
+| Test | 28 sur 459 | 6,1 % | 2,560 | 3,284 |
 
-**4. Vérifier les sorties** dans `reports/d03/` et commenter les scores obtenus sur les **vraies données**. Il n’est pas nécessaire de télécharger les données à nouveau si le snapshot existe.
+Les deux dernières colonnes sont en points de rendement logarithmique. Sur le test, les pertes observées lors des dépassements excèdent en moyenne l’ES prévue de **0,724 point**. Le modèle a donc sous-estimé la gravité moyenne de ces pertes dans cet échantillon.
 
-### Conclusion attendue pour D03
+## D05 et D05b — Apprentissage automatique
 
-Le choix final doit être appuyé par **la MAE sur la validation**, complétée par la RMSE, l’examen des résidus et la comparaison au naïf. Nous expliquerons si l’approche traditionnelle ou Auto-ARIMA obtient les meilleures prévisions et si la saisonnalité ou le volume retardé sont utiles. **Un modèle plus complexe n’est pas retenu automatiquement** : son intérêt doit être visible dans les résultats.
+Le D05 compare Ridge, Random Forest et MLP, puis RNN, LSTM et GRU. La première expérience utilise le rendement de la veille et la volatilité sur cinq séances. Les réseaux récurrents lisent cinq séances successives. Leur entraînement utilise une couche de huit unités, des lots de 32 exemples et un maximum de 40 époques. Les poids retenus correspondent à la meilleure MAE de validation.
 
-D03 constitue ainsi une **base de prévision de la moyenne des rendements** pour la suite du projet. L’étude de la volatilité et de la taille d’exposition dynamique avec **GARCH** sera menée dans les livrables consacrés au risque et aux stratégies.
+Le D05b étend l’expérience à **RNN, LSTM, GRU, BiLSTM, Prophet et XGBoost**. Pour prévoir mercredi, les quatre variables disponibles mardi soir sont les suivantes.
 
----
+| Variable | Calcul |
+|---|---|
+| `rendement_veille` | Rendement logarithmique entre les clôtures de lundi et de mardi |
+| `volatilite_5_seances` | Écart-type des cinq derniers rendements connus mardi |
+| `amplitude_veille` | $100 \ln(High/Low)$ pour mardi |
+| `volume_relatif_veille` | Volume de mardi divisé par la médiane des volumes des 20 séances précédant mardi |
 
-## État des travaux et prochaines étapes
+### Résultats du D05b
 
-- **D01 :** cadrage du projet, question scientifique et répartition de l’équipe.
-- **D02 :** collecte, sauvegarde reproductible et audit des données GLD.
-- **D03 :** notebook de prévision de la moyenne avec identification ARIMA, comparaison de modèles, diagnostics et prévisions datées.
-- **Étapes suivantes :** modélisation du risque par GARCH, stratégies à exposition fixe ou dynamique, backtest et intégration dans Streamlit.
+Dans l’expérience de référence, Optuna évalue **10 configurations par modèle**, réglage initial compris, avec la graine `42`. Le classement repose sur la MAE de validation. Les résultats suivants concernent cette configuration et cette copie des données.
 
-Les valeurs de performance D03 ne sont **pas indiquées dans ce README avant l’exécution sur le snapshot réel**. Elles sont à lire dans `reports/d03/comparaison_d03.csv` et dans les conclusions du notebook.
+| Modèle retenu | MAE en validation | MAE en test | ARCH-LM sur les erreurs de validation |
+|---|---:|---:|---|
+| RNN | 0,673 point | 1,145 point | 12 retards, p = 0,1763 |
+
+**Pourquoi garder la volatilité du D04 ?** Au seuil de 5 %, le test sur les erreurs du RNN fournit trop peu d’indices d’un effet ARCH. Nous avons donc écarté l’ajout d’un GARCH sur ces erreurs. Le D06 étudiera séparément si la volatilité prévue par le modèle ARIMA–GARCH du D04 aide à dimensionner les positions prises sur le signal du RNN.
+
+Le notebook de référence enregistre dans `reports/d05b/<horodatage>/` les scores (`scores_modeles.csv`), les prévisions du modèle retenu (`previsions_modele_retenu.csv`), celles des six modèles en test (`previsions_test_six_modeles.csv`) et le diagnostic (`diagnostic_arch_lm.csv`). Ces fichiers permettent de retrouver les prévisions utilisées pour une simulation.
+
+## D06 — Stratégie et backtest
+
+**Protocole prévu.** Nous comparerons deux stratégies avec les mêmes signaux, dates, prix et coûts. Seule la proportion de capital investie lorsque le signal est actif changera.
+
+| Stratégie | Règle de dimensionnement prévue |
+|---|---|
+| Exposition fixe | Viser une proportion constante du portefeuille lorsque le signal est actif. |
+| Exposition dynamique | Réduire la proportion investie quand la volatilité prévue augmente, selon une règle fixée en validation. |
+
+1. **Après la clôture**, rapprocher la prévision du RNN et celle de volatilité du D04 pour la même séance cible. Appliquer une règle écrite tenant compte du seuil d’entrée, du risque, des coûts et de la position actuelle.
+2. **À l’ouverture suivante**, simuler uniquement la quantité nécessaire pour atteindre l’exposition cible, entre 0 % et 100 %. Une position achetée mercredi matin ne bénéficie pas de la hausse éventuelle entre mardi soir et mercredi matin.
+3. **À chaque achat ou vente**, appliquer 0,05 % de frais et 0,05 % de glissement, soit 0,10 % par côté. Répéter le test avec des coûts doublés.
+4. **Après chaque séance**, enregistrer la décision, son motif, l’ordre éventuel, les coûts, les liquidités, les parts détenues et la valeur du portefeuille.
+
+Le critère principal proposé est le **drawdown maximal**, soit la plus forte baisse du portefeuille depuis un sommet. Nous comparerons également le rendement net, la volatilité annualisée, le ratio de Sharpe avec son taux sans risque explicité, l’exposition moyenne, la rotation du portefeuille, les coûts, le nombre de transactions et les pertes extrêmes. Les résultats seront confrontés à ceux de GLD acheté et conservé et du portefeuille en liquidités.
+
+## Suite du projet
+
+| Livrable | Fonctionnalités prévues |
+|---|---|
+| **D07 — Application Streamlit** | Six vues, de Market Data à Paper Trading. L’utilisateur pourra reprendre l’expérience de référence ou choisir ses variables, son modèle et ses règles. Un mode de démonstration utilisera les données sauvegardées hors connexion. |
+| **D08 — Paper trading** | Suivre au moins cinq nouvelles séances après avoir fixé la stratégie. Exporter les signaux datés, les ordres fictifs éventuels et l’état du portefeuille. |
+| **D09 — Reproductibilité** | Documenter l’environnement, les paramètres, les graines et les commandes. Tester notamment le calendrier, les coûts, les limites d’exposition et l’absence de données futures dans les décisions. |
+| **D10 — Rapport et soutenance** | Présenter les résultats, les limites, la réponse à la question de recherche et une démonstration du parcours utilisateur. |
+
+Dans l’application prévue, modifier les variables d’entrée demandera un nouvel entraînement ou le chargement d’un modèle compatible. Modifier uniquement le seuil de décision permettra de rejouer le backtest avec les prévisions déjà enregistrées.
+
+## Références
+
+### Cadrage et données
+
+- Masrour, T. (2026). *Quant Lab — De la donnée de marché à une application de trading quantitatif*. Cahier de projet commun, édition étudiant, novembre 2026. Université Mohammed V, Rabat. Variante B06.
+- State Street Investment Management. [SPDR Gold Shares (GLD) — fiche du fonds](https://www.ssga.com/us/en/intermediary/etfs/spdr-gold-shares-gld).
+- [yfinance — accès aux données historiques de Yahoo Finance](https://github.com/ranaroussi/yfinance).
+
+### Modèles et gestion du risque
+
+- Hyndman, R. J. et Athanasopoulos, G. (2021). [*Forecasting: Principles and Practice*, 3ᵉ éd., chapitre 9 — ARIMA models](https://otexts.com/fpp3/arima.html). OTexts.
+- Engle, R. F. (1982). [Autoregressive Conditional Heteroscedasticity with Estimates of the Variance of United Kingdom Inflation](https://doi.org/10.2307/1912773). *Econometrica*, 50(4), 987–1007.
+- Bollerslev, T. (1986). [Generalized Autoregressive Conditional Heteroskedasticity](https://doi.org/10.1016/0304-4076%2886%2990063-1). *Journal of Econometrics*, 31(3), 307–327.
+- Moreira, A. et Muir, T. (2017). [Volatility-Managed Portfolios](https://doi.org/10.1111/jofi.12513). *The Journal of Finance*, 72(4), 1611–1644.
+
+### Documentation technique
+
+- [statsmodels — test ARCH-LM](https://www.statsmodels.org/stable/generated/statsmodels.stats.diagnostic.het_arch.html) et [arch — prévision de volatilité et VaR](https://arch.readthedocs.io/en/latest/univariate/univariate_volatility_forecasting.html).
+- [scikit-learn — prévention des fuites de données](https://scikit-learn.org/stable/common_pitfalls.html), [PyTorch — réseaux récurrents](https://docs.pytorch.org/docs/stable/generated/torch.nn.RNN.html), [Prophet — prévision de séries temporelles](https://github.com/meta/prophet) et [XGBoost — arbres de décision renforcés](https://xgboost.readthedocs.io/en/stable/tutorials/model.html).
+- [Optuna — recherche d’hyperparamètres](https://optuna.readthedocs.io/en/stable/tutorial/10_key_features/001_first.html) et [Streamlit — gestion des sessions](https://docs.streamlit.io/develop/concepts/architecture/session-state).
