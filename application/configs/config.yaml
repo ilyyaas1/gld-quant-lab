@@ -1,0 +1,14 @@
+asset: GLD
+capital: 100000
+fee_pct: 0.05
+slippage_pct: 0.05
+start: "2018-01-01"
+tune: "2022-01-01"
+calibration: "2023-01-01"
+validation: "2024-01-01"
+test: "2025-01-01"
+seed: 42
+profiles:
+  Prudent: 0.5
+  Modéré: 1.0
+  Dynamique: 2.0

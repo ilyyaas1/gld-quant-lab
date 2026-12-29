@@ -1,0 +1,117 @@
+{
+  "metrics": {
+    "MAE": 0.6926446969163922,
+    "RMSE": 0.9031990078479747,
+    "secondes": 0.035651299986056983
+  },
+  "params": {
+    "start": "2020-01-01",
+    "tune": "2022-01-01",
+    "calibration": "2024-01-01",
+    "validation": "2025-01-01",
+    "test": "2026-01-06",
+    "features": [
+      "Rendement",
+      "Volatilité",
+      "Amplitude",
+      "Volume relatif",
+      "Momentum",
+      "Écart à la moyenne",
+      "RSI",
+      "MACD",
+      "Volatilité longue",
+      "Volatilité GARCH"
+    ],
+    "lag": 1,
+    "vol": 5,
+    "volume": 20,
+    "momentum": 5,
+    "average": 20,
+    "rsi": 14,
+    "window": 5,
+    "units": 8,
+    "layers": 1,
+    "dropout": 0.2,
+    "epochs": 20,
+    "batch": 32,
+    "lr": 0.001,
+    "patience": 5,
+    "trees": 60,
+    "depth": 2,
+    "alpha": 1.0,
+    "order": [
+      1,
+      0,
+      1
+    ],
+    "season": 5,
+    "trials": 10,
+    "monthly": true
+  },
+  "history": [],
+  "trials": [
+    {
+      "essai": 1,
+      "MAE": 0.7033531725622358
+    },
+    {
+      "essai": 2,
+      "MAE": 0.7255230538146209,
+      "depth": 4,
+      "trees": 200
+    },
+    {
+      "essai": 3,
+      "MAE": 0.7503305059548839,
+      "depth": 6,
+      "trees": 140
+    },
+    {
+      "essai": 4,
+      "MAE": 0.6926446969163922,
+      "depth": 2,
+      "trees": 60
+    },
+    {
+      "essai": 5,
+      "MAE": 0.6972318197862458,
+      "depth": 2,
+      "trees": 180
+    },
+    {
+      "essai": 6,
+      "MAE": 0.7364667077991799,
+      "depth": 5,
+      "trees": 160
+    },
+    {
+      "essai": 7,
+      "MAE": 0.6979433541705048,
+      "depth": 2,
+      "trees": 200
+    },
+    {
+      "essai": 8,
+      "MAE": 0.7249848961532297,
+      "depth": 6,
+      "trees": 60
+    },
+    {
+      "essai": 9,
+      "MAE": 0.7009225228450988,
+      "depth": 3,
+      "trees": 60
+    },
+    {
+      "essai": 10,
+      "MAE": 0.7113985464744879,
+      "depth": 3,
+      "trees": 120
+    }
+  ],
+  "diagnostics": {
+    "ARCH-LM": 4.938398100312371,
+    "p ARCH": 0.9600048742870115,
+    "p Ljung-Box": 0.7868035977377893
+  }
+}

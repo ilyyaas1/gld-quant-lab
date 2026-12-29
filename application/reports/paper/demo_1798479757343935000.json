@@ -1,0 +1,46 @@
+{
+  "state": {
+    "cash": 362.1401268394137,
+    "qty": 271,
+    "basis": 367.66737960575864,
+    "value": 100041.36211170269
+  },
+  "journal": [
+    {
+      "Date": "2026-10-26",
+      "Décision": "2026-10-23",
+      "Ordre": "Achat",
+      "Motif": "Signal actif · budget de risque",
+      "Prévision": 0.12331815,
+      "VaR": 1.6770164350550403,
+      "ES": 2.3502995803654616,
+      "Cible": 100.0,
+      "Clôture": 367.82000732421875,
+      "Ouverture": 367.29998779296875,
+      "Exécution": 367.4836377868652,
+      "Quantité": 271,
+      "Parts": 271,
+      "Commission": 49.79403292012024,
+      "Glissement": 49.769148345947265,
+      "Négocié": 99538.29669189453,
+      "Liquidités": 362.1401268394137,
+      "Capital": 100041.36211170269,
+      "Exposition": 99.63800960003418,
+      "Variation": 0.00041362111702691884,
+      "Instruction": "Automatique",
+      "Mode": "Investisseur",
+      "Modèle": "GRU · GARCH(1,1) · Student",
+      "Confiance": 95,
+      "Budget": null,
+      "Demandées": null,
+      "Soumission_UTC": null,
+      "Ouverture_NY": "2026-10-26T09:30:00-04:00",
+      "Clôture_NY": "2026-10-26T16:00:00-04:00",
+      "Valorisation_UTC": null
+    }
+  ],
+  "start": "2026-10-26",
+  "live": false,
+  "auto": false,
+  "pending": null
+}

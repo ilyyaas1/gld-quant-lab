@@ -1,0 +1,51 @@
+{
+  "metrics": {
+    "MAE": 0.751390185979927,
+    "RMSE": 0.9618427307187798,
+    "secondes": 0.008647417000020141
+  },
+  "params": {
+    "start": "2018-01-01",
+    "tune": "2022-01-01",
+    "calibration": "2023-01-01",
+    "validation": "2024-01-01",
+    "test": "2025-01-01",
+    "features": [
+      "Rendement",
+      "Volatilité",
+      "Amplitude",
+      "Volume relatif"
+    ],
+    "lag": 1,
+    "vol": 5,
+    "volume": 20,
+    "momentum": 5,
+    "average": 20,
+    "rsi": 14,
+    "window": 5,
+    "units": 8,
+    "layers": 1,
+    "dropout": 0.0,
+    "epochs": 20,
+    "batch": 32,
+    "lr": 0.001,
+    "patience": 5,
+    "trees": 80,
+    "depth": 3,
+    "alpha": 1.0,
+    "order": [
+      1,
+      0,
+      1
+    ],
+    "season": 5,
+    "trials": 1
+  },
+  "history": [],
+  "trials": [],
+  "diagnostics": {
+    "ARCH-LM": 16.339932344011793,
+    "p ARCH": 0.17615786567368408,
+    "p Ljung-Box": 0.02983988323588844
+  }
+}
