@@ -5,7 +5,7 @@ Université Mohammed V de Rabat, Faculté des Sciences · Encadrement du Pr. Taw
 
 GLD Quant Lab est une application Streamlit qui simule un investissement dans **GLD**, un fonds coté qui suit le cours de l’or. L’utilisateur dispose de **100 000 USD virtuels** pour tester des stratégies, suivre son portefeuille et examiner les décisions séance par séance.
 
-**Application déployée sur un serveur externe** — [`<URL_DE_L_APPLICATION>`](http://176.97.122.98:8501/)
+**Application déployée sur un serveur externe** — http://176.97.122.98:8501/
 
 [Étude expérimentale](#étude-expérimentale) · [Application](#application) · [Résultats](#résultats) · [Installation locale](#installation-locale) · [Équipe](#équipe)
 
